@@ -359,6 +359,7 @@ function taskView(m) {
   <ul class="steps">${steps.map((s, i) => `<li><button class="${ck[i] ? 'on' : ''}" data-a="step" data-x="${i}" ${t.done ? 'disabled' : ''}><span class="bx">${ck[i] ? '✓' : ''}</span><span>${esc(s)}</span></button>${/let .*sit/i.test(s) && !t.done ? hourglass(t.id + '_' + i) : ''}</li>`).join('')}</ul>
   ${t.done ? `<p><b>Finished${t.late ? ' (late)' : ''}!</b> Wonderful work.</p>${reviewed ? '' : '<button class="soft sm" data-a="undo" style="color:var(--ink);background:#e8d6ad">Oops, not done yet</button>'}`
       : `<button class="house" style="width:100%" data-a="finish" ${all ? '' : 'disabled'}>${all ? 'Mischief managed! Finish chore' : 'Check off every step to finish'}</button>`}
+  ${!t.done && ['bonus', 'extra', 'room'].includes(t.kind) && t.week === W() ? `<button class="soft" style="width:100%;margin-top:10px;color:var(--ink);background:#e8d6ad" data-a="giveback">${t.kind === 'room' ? 'Oops! Pick a different room' : 'Oops! Give this quest back'}</button>` : ''}
   </div></div>`;
 }
 const TIMERS = {};
@@ -604,6 +605,12 @@ const ACT = {
     if (t.kind === 'room' || t.kind === 'extra') { const rc = new Set(m.roomsCleaned || []); rc.add(t.choreId); patch.roomsCleaned = [...rc]; if (rc.size >= 5) b.add('explorer'); }
     patch.badges = [...b]; await upd('members', m.id, patch);
     celebrate(); toast(`+${t.points} house points!${late ? ' (Done late: counts for half.)' : ''}`); go('quests');
+  },
+  async giveback() {
+    const t = S.d.tasks[S.ui.task]; if (!t || t.done) return;
+    if (S.ui.giveSure !== t.id) { S.ui.giveSure = t.id; return toast(t.kind === 'room' ? 'Tap again to choose a different room.' : 'Tap again to give it back. Someone else can claim it.'); }
+    S.ui.giveSure = null; const kind = t.kind; await del('tasks', t.id); sfx('tap');
+    if (kind === 'room') { S.ui.mapMode = 'room'; go('map'); } else { toast('Quest given back.'); go('quests'); }
   },
   async undo() { const t = S.d.tasks[S.ui.task]; await upd('tasks', t.id, { done: false, doneAt: null, late: false, pointsGiven: 0 }); addPoints(t.memberId, -(t.pointsGiven || 0)); },
   map(mode) { S.ui.mapMode = mode; go('map'); },
