@@ -1,0 +1,6 @@
+{
+  "appId": "com.castlechores.family",
+  "appName": "Castle Chores",
+  "webDir": "www",
+  "android": { "backgroundColor": "#15112a" }
+}
